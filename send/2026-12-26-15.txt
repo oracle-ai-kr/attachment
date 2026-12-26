@@ -1,0 +1,120 @@
+묶음 파일입니다. docs/participant.html 하나를 2조각으로 나눈 것 가운데 2번째입니다. 이어 붙이면 원래 파일이 됩니다.
+
+1. docs/participant.html (174~285줄, 전체 285줄)
+
+<<<<< 파일 1/1 조각 2/2 시작: docs/participant.html >>>>>
+  const O=i.orders||[],of=k=>O.filter(o=>o.kind===k),sum=a=>a.reduce((x,o)=>x+o.weight,0),B=of('limit_buy'),K=of('stop'),G=of('target');
+  if(O.some(o=>bad(o.price)||o.price<=0||bad(o.weight)||o.weight<=0)){e.push(n+': 조건 주문의 가격과 비중을 0보다 큰 숫자로 적어 주세요.');continue}
+  if(B.length>3)e.push(n+': 지정가 매수는 3개까지입니다.');if(K.length+G.length>3)e.push(n+': 손절과 목표가는 합쳐서 3개까지입니다.');
+  if(!bad(i.weight))for(const [t,a] of [['지정가 매수',B],['손절',K],['목표가',G]])if(sum(a)>i.weight+1e-9)e.push(n+': '+t+' 비중 합계 '+r4(sum(a))+'%가 목표 비중 '+i.weight+'%보다 큽니다.');
+  const q=[['손절',K],['지정가 매수',B],['목표가',G]].filter(x=>x[1].length);for(let j=1;j<q.length;j++)if(!(Math.max(...q[j-1][1].map(o=>o.price))<Math.min(...q[j][1].map(o=>o.price))))e.push(n+': 가격은 손절 < 지정가 매수 < 목표가 순서여야 합니다.');
+ }
+ if(b.items.length>10)e.push('종목은 10개까지입니다. 지금 '+b.items.length+'개입니다.');
+ if(b.cash<0)e.push('종목 비중을 더하면 '+total()+'%입니다. 100%를 넘지 않게 줄여 주세요.');
+ if(r>=2&&(b.cash>70||!b.items.length))e.push('2회차부터 현금은 70%까지입니다. 종목을 1개 이상, 합쳐서 30% 이상 담아 주세요.');
+ if(!e.length&&r>=2){const f=Math.round(firm(b.items)*100)/100;if(f<30)e.push('2회차부터 30% 이상 투자해야 합니다. 지정가로 기다리는 비중을 빼면 지금 '+f+'%입니다.')}
+ return [...e,...basisErr(b.basis)];
+}
+/* 체결일에 실제로 들고 있을 몫: 종목마다 (목표 - 지정가)와 이미 가진 몫(목표까지) 가운데 큰 쪽. 서버와 같은 셈 */
+const firm=l=>l.reduce((a,i)=>a+Math.max(i.weight-(i.orders||[]).filter(o=>o.kind==='limit_buy').reduce((x,o)=>x+o.weight,0),Math.min(held(i.ticker)?.weight||0,i.weight)),0);
+const basisErr=s=>{const n=[...s].length;return !n?['한 줄 근거를 적어 주세요.']:n>200?['한 줄 근거는 200자까지입니다. 지금 '+n+'자입니다.']:[]};
+const gap=(t,p)=>{const c=row(t)?.close??held(t)?.close,v=num(p);return c&&v>0?'종가 '+won(c)+'보다 '+Math.abs((v/c-1)*100).toFixed(1)+'% '+(v<c?'낮음':'높음'):''};
+const side=i=>{const h=held(i.ticker),w=num(i.w),b=i.orders.filter(o=>o.kind==='limit_buy').reduce((a,o)=>a+(num(o.weight)||0),0);if(!(w>0))return '';if(!h)return b>0&&b<=w?'체결일 종가에 '+p2(w-b)+', 지정가로 '+p2(b):'새로 담기';const d=r4(w-h.weight);return '지금 '+p2(h.weight)+(prevT(i.ticker)!=null?' · 지난 목표 '+prevT(i.ticker)+'%':'')+' → '+(Math.abs(d)<.5?'거의 그대로':(d>0?'늘림 +':'줄임 ')+p2(d))};
+function itemView(i,k){
+ const n=esc(i.name),R=row(i.ticker),at='data-i="'+k+'" ';
+ return '<div class="item"><div class="row"><span>'+dot(S(k))+'<b>'+n+'</b> <small>'+esc(i.ticker)+(R?' · '+won(R.close):'')+'</small>'+(R?tags(R):'')+'</span><button class="btn sm" '+at+'data-del aria-label="'+n+' 빼기">빼기</button></div><div class="w"><input inputmode="decimal" '+at+'data-f="w" value="'+esc(i.w)+'" aria-label="'+n+' 목표 비중(%)"><span>%</span><span class="to" id="side'+k+'">'+side(i)+'</span></div><details'+(i.open||i.entry_type||i.weight_reason||i.exit_plan||i.orders.length?' open':'')+'><summary>이유와 조건 주문 (선택, 주최자만 봅니다)</summary><label>진입 방식<select '+at+'data-f="entry_type" aria-label="'+n+' 진입 방식"><option value="">고르지 않음</option>'+TYPES.map(t=>'<option'+(t===i.entry_type?' selected':'')+'>'+t+'</option>').join('')+'</select></label><label>비중 이유 <small>200자까지</small><input maxlength="200" '+at+'data-f="weight_reason" value="'+esc(i.weight_reason)+'" aria-label="'+n+' 비중 이유"></label><label>청산 계획 <small>200자까지</small><input maxlength="200" '+at+'data-f="exit_plan" value="'+esc(i.exit_plan)+'" aria-label="'+n+' 청산 계획"></label>'+i.orders.map((o,j)=>{const a=at+'data-j="'+j+'" ';return '<div class="ord"><label>조건 주문<select '+a+'data-f="kind" aria-label="'+n+' 조건 주문 '+(j+1)+' 종류">'+Object.entries(KIND).map(([v,t])=>'<option value="'+v+'"'+(v===o.kind?' selected':'')+'>'+t+'</option>').join('')+'</select></label><label>가격(원)<input inputmode="decimal" '+a+'data-f="price" value="'+esc(o.price)+'" aria-label="'+n+' 조건 주문 '+(j+1)+' 가격(원)"></label><label>비중(%)<input inputmode="decimal" '+a+'data-f="weight" value="'+esc(o.weight)+'" aria-label="'+n+' 조건 주문 '+(j+1)+' 비중(%)"></label><button class="btn" '+a+'data-odel aria-label="'+n+' 조건 주문 '+(j+1)+' 지우기">×</button></div><small id="gap'+k+'-'+j+'">'+gap(i.ticker,o.price)+'</small>'}).join('')+'<button class="btn sm" style="margin-top:10px" '+at+'data-oadd>'+n+' 조건 주문 추가</button></details></div>';
+}
+function form(){
+ const w=$('p-form');if(!P.open_round){w.innerHTML='<section><h2>제출</h2><p class="note">지금 열린 회차가 없습니다.</p></section>';return}
+ if(closed()){w.innerHTML='<section><h2>제출</h2><p class="box warn">'+round()+'회차 마감이 지나 더 낼 수 없습니다.</p></section>'+(P.submission?'<section><h2>낸 내용</h2>'+subView(P.submission)+'</section>':'');return}
+ if(!SUM){w.innerHTML='<section><h2>제출</h2><p class="box warn"><b>아직 제출할 수 없습니다.</b> 회차 자료가 열린 뒤에 낼 수 있습니다.</p><p class="note">'+esc(SUMERR)+' 자료는 보통 마감 전 금요일 13:10부터 19:50 사이에 열립니다. 마감은 '+when(P.open_round.submit_deadline)+'입니다.</p><button class="btn wide" id="sum-again2">다시 확인</button></section>'+(P.submission?'<section><h2>낸 내용</h2>'+subView(P.submission)+'</section>':'');$('sum-again2').onclick=async()=>{await loadSum();if(SUM)start();go(2)};return}
+ const s=P.submission,mode='<div class="seg mode" role="group" aria-label="무엇을 낼지">'+[['포트폴리오 제출',0],['휴회',1]].map(([t,v])=>'<button data-mode="'+v+'" class="'+(!!F.skip===!!v?'on':'')+'" aria-pressed="'+(!!F.skip===!!v)+'">'+t+'</button>').join('')+'</div>',modes=()=>w.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{F.skip=b.dataset.mode==='1';OUT=null;ASK=null;save();form()});
+ if(F.skip){w.innerHTML='<div id="result" aria-live="polite"></div>'+mode+'<section><div class="row"><h2>휴회</h2><small>'+left()+'</small></div><p class="note">이번 회차에는 사고팔지 않습니다. 보유 수량은 그대로 두고, 살아 있는 조건 주문은 지워집니다. 2회차부터 현금이 70%를 넘으면 휴회할 수 없습니다.</p><label>휴회 사유 <small>필수, 200자까지. 발표 때 공개됩니다</small><textarea id="reason" maxlength="200" aria-label="휴회 사유" placeholder="예: 새로 살 자리가 없어 그대로 둡니다.">'+esc(F.reason||'')+'</textarea></label><small><span id="reason-count"></span> / 200자</small><div id="ask"></div>'+(s?'<p class="note">'+(s.skip?'이미 휴회로 냈습니다. 사유를 고칠 때만 다시 내세요.':'먼저 낸 포트폴리오는 휴회로 바뀝니다.')+'</p>':'')+'</section>';const c=()=>$('reason-count').textContent=[...clean(F.reason)].length;c();$('reason').oninput=e=>{F.reason=e.target.value;OUT=null;ASK=null;save();c();result();ask()};modes();result();ask();return}
+ w.innerHTML='<div id="result" aria-live="polite"></div>'+mode+
+ '<section><div class="row"><h2><em>01</em>목표 비중</h2><small>'+left()+'</small></div><p class="note">'+(DRAFT?'이 탭에서 쓰던 내용을 불러왔습니다. 아직 내지 않은 것입니다.':s&&!s.skip?'이번 회차에 이미 낸 내용입니다. 바꿀 것이 있을 때만 다시 내세요.':P.holdings.length?'지금 보유 비중을 1% 단위로 맞춰 채워 두었습니다.':'담을 종목을 추가하고 비중을 적어 주세요.')+' 현금은 나머지로 자동 계산됩니다. 수량을 하나도 바꾸고 싶지 않으면 휴회로 내세요.</p>'+(canBring().length?'<div class="box"><b>살아 있는 조건 주문 '+canBring().length+'건</b><p class="note" style="margin-top:4px">'+canBring().map(o=>esc((o.name||o.ticker)+' '+KIND[o.kind]+' '+won(o.price_now??o.price)+' '+p2(o.weight))).join(', ')+'. 그대로 내면 다음 체결 때 지워집니다.</p><button class="btn sm" id="bring" style="margin-top:8px">지난 조건 주문 가져오기</button></div>':'')+
+ '<div id="items">'+F.items.map(itemView).join('')+'</div><div id="sold"></div><form id="addform"><label>종목 추가<input id="add" placeholder="이름이나 코드, 예: 005930"></label><button class="btn wide">종목 추가</button></form><div id="add-pick"></div><div class="box" id="sum" aria-live="polite"></div>'+
+ '<details id="json"><summary>JSON으로 넣기</summary><p class="note">제출 형식대로 붙여 넣으면 위 칸이 채워집니다. 채운 뒤 아래에서 제출해야 접수됩니다.</p><div class="btns"><button class="btn sm" id="guide">제출 형식 복사</button><button class="btn sm" id="guide2">제출 형식 보기</button></div><div id="guide-out" aria-live="polite"></div><textarea id="submission" aria-label="제출 JSON" placeholder=\'{"cash":70,"basis":"한 줄 근거","items":[{"ticker":"005930","weight":30}]}\'></textarea><button class="btn wide" id="fill">위 칸에 채우기</button><div id="json-msg" aria-live="polite"></div></details></section>'+
+ '<section><h2><em>02</em>한 줄 근거</h2><p class="note">무엇을 보고 정했는지 적어 주세요. 필수이고, 발표 때 순위와 함께 공개됩니다. 가장 크게 참고한 뉴스나 공시 한두 개는 출처와 날짜를 적으세요.</p><textarea id="basis" maxlength="200" aria-label="한 줄 근거" placeholder="예: 연합뉴스 1월 15일 보도에서 실적 전망을 보고 반도체 비중을 늘렸습니다.">'+esc(F.basis)+'</textarea><small><span id="basis-count"></span> / 200자</small></section>'+
+ '<section><h2><em>03</em>제출 전 확인</h2><div id="preview"></div><div id="ask"></div><p class="note">마감 전에는 다시 낼 수 있고, 마지막에 낸 것만 남습니다.</p><button class="btn sm" id="reset" style="margin-top:10px">쓰던 내용 버리고 처음부터</button></section>';
+ $('addform').onsubmit=e=>{e.preventDefault();pick($('add').value,'add-pick','data-add',addItem)};$('basis').oninput=e=>{F.basis=e.target.value;touch()};$('fill').onclick=fill;$('reset').onclick=()=>{start(true);form()};$('guide').onclick=()=>give('copy',GUIDE,'제출 형식','guide-out');$('guide2').onclick=()=>give('text',GUIDE,'제출 형식','guide-out');if($('bring'))$('bring').onclick=bring;modes();side2();
+}
+/* 살아 있는 조건 주문 가운데 지금 목표에 든 종목 것. 이미 적은 주문이 있는 종목은 뺀다 */
+const canBring=()=>P.submission?[]:P.orders.filter(o=>F.items.some(i=>i.ticker===o.ticker&&!i.orders.length));
+function bring(){for(const o of canBring().slice()){const i=F.items.find(x=>x.ticker===o.ticker);(i.add??=[]).push({kind:o.kind,price:String(o.price_now??o.price),weight:String(o.weight)})}for(const i of F.items)if(i.add){const w=num(i.w)||0;for(const k of Object.keys(KIND)){const l=i.add.filter(o=>o.kind===k),t=l.reduce((a,o)=>a+Number(o.weight),0);if(t>w&&t>0){let left=w;l.forEach((o,j)=>{const v=j===l.length-1?left:Math.floor(Number(o.weight)/t*w*100)/100;o.weight=String(r4(v));left=r4(left-v)})}}i.orders=i.add;i.open=true;delete i.add}save();form()}
+/* 칸을 고칠 때마다: 저장, 합계, 미리보기만 새로 그린다(쓰던 칸은 그대로) */
+function touch(){OUT=null;ASK=null;save();side2()}
+function side2(){
+ const b=body(),e=check(b),c=cash(),stock=total(),sold=P.holdings.filter(h=>!F.items.some(i=>i.ticker===h.ticker));
+ F.items.forEach((i,k)=>{if($('side'+k))$('side'+k).textContent=side(i);i.orders.forEach((o,j)=>{if($('gap'+k+'-'+j))$('gap'+k+'-'+j).textContent=gap(i.ticker,o.price)})});
+ $('sold').innerHTML=sold.length?'<p class="box warn">목표에서 뺀 보유 종목은 체결일에 모두 팝니다: '+sold.map(h=>esc(h.name||h.ticker)+' '+p2(h.weight)).join(', ')+'</p>':'';
+ $('sum').innerHTML='<div class="row"><b>종목 '+F.items.length+'개 '+stock+'%</b><b class="'+(c<0?'up':'')+'">현금 '+c+'%</b></div><div class="alloc" aria-hidden="true">'+F.items.map((i,k)=>'<span style="width:'+Math.max(0,num(i.w)||0)+'%;background:'+S(k)+'"></span>').join('')+'</div><small>합계 '+(c<0?stock:100)+'%</small>';
+ $('basis-count').textContent=[...clean(F.basis)].length;
+ $('preview').innerHTML=(e.length?'<div class="box bad"><b>제출하기 전에 고칠 것 '+e.length+'가지</b><ul>'+e.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'<div class="box"><b class="good">규칙에 맞습니다. 제출할 수 있습니다.</b></div>')+subView({items:b.items,cash:c,basis:b.basis||'(아직 없음)'})+'<details><summary>제출될 JSON 보기</summary><pre>'+esc(JSON.stringify(b))+'</pre></details>';
+ result();ask();
+}
+function ask(){
+ const live=P.orders.length,drop=live&&!P.submission?'<p>지금 살아 있는 조건 주문 '+live+'건은 다음 체결 때 지워집니다.'+(F.skip?'':' 이어 가려면 이번 제출에 적혀 있어야 합니다. 지금 적힌 것은 '+F.items.reduce((a,i)=>a+i.orders.length,0)+'건입니다.')+'</p>':'';
+ $('ask').innerHTML=ASK?'<div class="box warn"><b>'+(F.skip?'휴회로 낼까요?':'이 내용으로 낼까요?')+'</b><p>'+(F.skip?'보유는 그대로 둡니다. 사유: '+esc(clean(F.reason)):round()+'회차에 종목 '+F.items.length+'개 '+total()+'%, 현금 '+cash()+'%로 냅니다.')+(P.submission?' 먼저 낸 것은 이것으로 바뀝니다.':'')+'</p>'+drop+'<div class="btns"><button class="btn main" id="yes">'+(F.skip?'네, 휴회합니다':'네, 제출합니다')+'</button><button class="btn" id="no">돌아가기</button></div></div>':'<button class="btn main wide" id="'+(F.skip?'skip':'submit')+'">'+(F.skip?'휴회 제출':'제출하기')+'</button>';
+ if(ASK){$('yes').onclick=send;$('no').onclick=()=>{ASK=null;ask()};return}
+ if(F.skip)$('skip').onclick=()=>{const n=[...clean(F.reason)].length;if(!n||n>200)return fail([n?'휴회 사유는 200자까지입니다. 지금 '+n+'자입니다.':'휴회 사유를 적어 주세요.']);ASK='skip';ask()};
+ else $('submit').onclick=()=>{const e=check(body());if(e.length)return fail(e);ASK='submit';ask()};
+}
+const fail=e=>{OUT={ok:false,errs:e,local:true};result();$('result').scrollIntoView();scrollBy(0,-60)};
+function result(){
+ const r=$('result');r.innerHTML=!OUT?'':OUT.ok?'<section style="border:2px solid var(--good)"><h2 class="good">접수됐습니다</h2><div style="margin-top:6px"><div class="kv"><span class="dim">회차</span><b>'+OUT.round+'회차 '+(OUT.skip?'휴회':'포트폴리오')+'</b></div><div class="kv"><span class="dim">접수 시각</span><b>'+when(OUT.at)+'</b></div><div class="kv"><span class="dim">접수 번호</span><b>'+esc(OUT.receipt)+'</b></div></div><p class="note">"내 상태"에서 접수된 내용을 확인할 수 있습니다.</p></section>':'<section style="border:2px solid var(--up)" role="alert"><h2 class="up">'+(OUT.local?'아직 내지 않았습니다':'접수되지 않았습니다')+'</h2><ul style="margin:8px 0 0;padding-left:18px">'+OUT.errs.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p class="note">고친 뒤 다시 제출해 주세요.'+(P.submission?' 먼저 낸 것은 그대로 남아 있습니다.':'')+'</p></section>';
+}
+let BUSY=false;
+async function send(){
+ if(BUSY)return;BUSY=true;$('yes').textContent='보내는 중...';const skip=!!F.skip,b=skip?null:body();let r;try{r=await call('/api/submit',{method:'POST',body:JSON.stringify(skip?{skip:true,basis:clean(F.reason)}:b)})}catch{}
+ BUSY=false;ASK=null;OUT=!r?{ok:false,errs:['보내는 중에 연결이 끊겼습니다. "내 상태"에서 접수됐는지 먼저 확인해 주세요.']}:r.status===200&&r.body.ok?r.body:{ok:false,errs:errsOf(r)};
+ if(OUT.ok){const o=OUT;let m;try{m=await call('/api/my')}catch{}if(m?.status===200)P=m.body;start(true);OUT=o;form()}else if(F.skip){result();ask()}else side2();
+ $('result').scrollIntoView();scrollBy(0,-60);
+}
+function addItem(t){
+ if(closed()||!SUM){go(2);return}
+ F.skip=false;if(!F.items.some(i=>i.ticker===t)){F.items.push(blank(t,held(t)?Math.min(50,Math.max(1,Math.round(held(t).weight))):''));OUT=null;ASK=null;save()}
+ go(2,true);const k=F.items.findIndex(i=>i.ticker===t),el=document.querySelector('[data-i="'+k+'"][data-f="w"]');if(el){el.scrollIntoView({block:'center'});el.focus()}
+}
+/* 브라우저마다 다른 영어 오류 대신, 어디가 왜 틀렸는지 한국어로 */
+function jsonErr(raw,e){
+ const t=raw.replace(/^\s*```(json)?/,''),m=/position (\d+)/.exec(e.message),q=/line (\d+) column (\d+)/.exec(e.message);if(!t.trim())return 'JSON을 붙여 넣어 주세요.';let at=m?Number(m[1]):q?t.split('\n').slice(0,q[1]-1).join('\n').length+Number(q[2]):t.trimEnd().length;at=Math.min(at,t.length);
+ const o=c=>t.split(c).length-1,why=/[“”‘’]/.test(t)?'둥근 따옴표(“ ”)가 있습니다. 곧은 따옴표(")로 바꿔 주세요.':/'/.test(t)&&!/"/.test(t)?'작은따옴표를 큰따옴표(")로 바꿔 주세요.':/,\s*[}\]]/.test(t)?'마지막 항목 뒤에 쉼표가 남아 있습니다. 지워 주세요.':o('{')!==o('}')?'중괄호 { } 의 짝이 맞지 않습니다. { 는 '+o('{')+'개, } 는 '+o('}')+'개입니다.':o('[')!==o(']')?'대괄호 [ ] 의 짝이 맞지 않습니다. [ 는 '+o('[')+'개, ] 는 '+o(']')+'개입니다.':'쉼표나 따옴표, 괄호가 빠졌는지 봐 주세요.',ln=t.slice(0,at).split('\n');
+ return '<b>JSON 형식이 맞지 않습니다.</b> '+ln.length+'번째 줄 '+(ln[ln.length-1].length+1)+'번째 글자 근처입니다.<br>'+esc(why)+'<br><small>그 앞의 글: …'+esc(t.slice(Math.max(0,at-24),at))+' ← 여기</small>';
+}
+function fill(){
+ const say=(t,ok)=>$('json-msg').innerHTML='<div class="box '+(ok?'':'bad')+'">'+t+'</div>';let j;try{j=JSON.parse($('submission').value.replace(/^\s*```(json)?|```\s*$/g,''))}catch(e){return say(jsonErr($('submission').value,e))}
+ if(!j||typeof j!=='object')return say('JSON 형식이 맞지 않습니다.');const bs=typeof j.basis==='string'?j.basis:'';
+ if(j.skip===true){if(!bs.trim())return say('휴회 사유(basis)가 없습니다.');F.skip=true;F.reason=bs;OUT=null;ASK=null;save();form();$('p-form').scrollIntoView();return}
+ if(!Array.isArray(j.items))return say('items 목록이 없습니다.');const e=[],OK=['ticker','weight','entry_type','weight_reason','exit_plan','orders','name'];
+ j.items.forEach((i,k)=>{const n=i&&i.ticker?esc(i.ticker):(k+1)+'번째 종목';if(!i||typeof i.ticker!=='string')return e.push(n+': ticker가 없습니다.');if(typeof i.weight!=='number')e.push(n+': weight는 따옴표 없는 숫자로 적어 주세요.');for(const x of Object.keys(i))if(!OK.includes(x))e.push(n+': '+esc(x)+' 칸은 쓰지 않습니다.');if(i.entry_type!=null&&!TYPES.includes(i.entry_type))e.push(n+': entry_type은 돌파, 눌림, 역추세, 기타 가운데 하나입니다.');for(const x of ['weight_reason','exit_plan'])if(i[x]!=null&&(typeof i[x]!=='string'||i[x].length>200))e.push(n+': '+x+'는 200자까지의 글입니다.');if(i.orders!=null&&(!Array.isArray(i.orders)||i.orders.some(o=>!o||!KIND[o.kind]||typeof o.price!=='number'||typeof o.weight!=='number')))e.push(n+': orders는 {"kind","price","weight"} 목록이고 kind는 limit_buy, stop, target입니다.')});
+ if(new Set(j.items.map(i=>i?.ticker)).size<j.items.length)e.push('같은 종목이 두 번 있습니다.');
+ const t=r4(j.items.reduce((a,i)=>a+(typeof i?.weight==='number'?i.weight:0),0));if(typeof j.cash!=='number')e.push('cash를 숫자로 적어 주세요.');else if(Math.abs(t+j.cash-100)>.001)e.push('종목 '+t+'%와 현금 '+j.cash+'%를 더하면 '+r4(t+j.cash)+'%입니다. 100%로 맞춰 주세요.');
+ if(e.length)return say('<b>채우지 않았습니다.</b><ul>'+e.map(x=>'<li>'+x+'</li>').join('')+'</ul>');
+ F={...fromSub({items:j.items,basis:bs||F.basis}),key:F.key};OUT=null;ASK=null;save();form();$('json').open=true;$('json-msg').innerHTML='<div class="box"><b class="good">종목 '+F.items.length+'개를 채웠습니다.</b> 아직 접수된 것은 아닙니다. 아래에서 확인하고 "제출하기"를 눌러 주세요.</div>';
+}
+$('p-form').addEventListener('input',e=>{const d=e.target.dataset;if(d.i==null||!d.f)return;const i=F.items[d.i];(d.j==null?i:i.orders[d.j])[d.f]=e.target.value;touch()});
+$('p-form').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const d=b.dataset,i=F.items[d.i];if('del' in d)F.items.splice(d.i,1);else if('oadd' in d){i.orders.push({kind:'stop',price:'',weight:i.w});i.open=true}else if('odel' in d){i.orders.splice(d.j,1);i.open=true}else return;const y=scrollY;touch();form();scrollTo(0,y)});
+
+/* ── 전략 설명 ── */
+const PLAN={entry:['진입 기준','언제, 어떤 자리에서 사나요?'],exit:['청산 기준','언제 팔거나 손절하나요?'],weight:['비중 기준','종목마다 비중을 어떻게 정하나요?'],cash:['현금 기준','현금은 언제 늘리고 줄이나요?']};
+function plan(){
+ const late=!P.open_round||ruleRound()>1||closed(),st=P.strategy,D='league-plan-'+P.participant;let d={};try{d=JSON.parse(mem.get(D)||'{}')}catch{}
+ $('p-plan').innerHTML='<section><h2>전략 설명</h2><p class="note">시즌 전략을 네 칸에 적어 주세요. 각 1,000자까지입니다. 1회차 제출 마감 뒤에는 내거나 고칠 수 없습니다. 시즌이 끝난 뒤 공개됩니다.</p>'+(st?'<p class="box"><b class="good">이미 냈습니다.</b>'+(late?'':' 1회차 제출 마감 전에는 고쳐서 다시 낼 수 있습니다.')+'</p>':st===null&&!late?'<p class="box warn">아직 내지 않았습니다.</p>':'')+(late?'<p class="box warn">1회차 제출 마감이 지나 더 고칠 수 없습니다.'+(st?'':' 전략 설명을 내지 않았습니다.')+'</p>':'')+Object.entries(PLAN).map(([k,[t,q]])=>'<label>'+t+' <small>'+q+'</small><textarea id="strategy-'+k+'" maxlength="1000" aria-label="'+t+'"'+(late?' readonly':'')+'>'+esc(d[k]??st?.[k]??'')+'</textarea></label><small id="len-'+k+'"></small>').join('')+(late?'':'<button class="btn main wide" id="strategy-submit">전략 설명 제출</button>')+'<div id="plan-msg" aria-live="polite"></div></section>';
+ const val=()=>Object.fromEntries(Object.keys(PLAN).map(k=>[k,$('strategy-'+k).value])),len=()=>Object.keys(PLAN).forEach(k=>$('len-'+k).textContent=$('strategy-'+k).value.length+' / 1,000자');len();
+ for(const k of Object.keys(PLAN))$('strategy-'+k).oninput=()=>{len();mem.set(D,JSON.stringify(val()));$('plan-msg').innerHTML=''};
+ if(late)return;$('strategy-submit').onclick=async()=>{const v=val(),e=Object.keys(PLAN).filter(k=>!v[k].trim()).map(k=>PLAN[k][0]);const say=(t,c)=>$('plan-msg').innerHTML='<p class="box '+c+'">'+t+'</p>';if(e.length)return say(e.join(', ')+' 칸이 비어 있습니다. 네 칸을 모두 적어 주세요.','bad');let r;try{r=await call('/api/strategy-declaration',{method:'POST',body:JSON.stringify(v)})}catch{}if(r?.status===200){if(st!==undefined)P.strategy=v;say('<b class="good">전략 설명을 접수했습니다.</b> '+when(r.body.at),'')}else say(r?errsOf(r).map(esc).join(' '):'연결하지 못했습니다. 다시 해 주세요.','bad')};
+}
+
+/* ── 탭 ── */
+const VIEW=[mine,()=>{sumView();barView()},form,plan];
+function go(i,stay){TAB=i;[...$('tabs').children].forEach((b,k)=>{b.classList.toggle('on',k===i);b.setAttribute('aria-pressed',k===i)});document.querySelectorAll('[data-panel]').forEach(e=>e.hidden=Number(e.dataset.panel)!==i);VIEW[i]();if(!stay&&scrollY>$('nav').offsetTop)scrollTo(0,$('nav').offsetTop)}
+[...$('tabs').children].forEach((b,i)=>b.onclick=()=>go(i));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-bar],[data-add],[data-tf],[data-how]');if(!b)return;const d=b.dataset;if(d.go)go(Number(d.go));else if(d.bar)openBar(d.bar);else if(d.add)addItem(d.add);else if(d.tf)openBar(BAR.t,d.tf);else{const id=b.parentNode.dataset.give,x=BAR.cache[BAR.t+BAR.tf];id==='sum'?give(d.how,csvOf(SUM.cols,SUM.raw),'summary-'+SUM.round+'.csv','sum-out',SUMDOC()):give(d.how,csvOf(x.cols,x.rows),x.ticker+'-'+BAR.tf+'.csv','bar-out',BARDOC(x))}});
+function theme(d){document.body.classList.toggle('dark',d);$('theme').textContent=d?'밝게':'어둡게';try{localStorage.setItem('league-theme',d?'dark':'light')}catch{}}
+let saved=null;try{saved=localStorage.getItem('league-theme')}catch{}theme(saved==='dark');$('theme').onclick=()=>theme(!document.body.classList.contains('dark'));
+let W0=innerWidth;addEventListener('resize',()=>{if(P&&TAB===1&&innerWidth!==W0){W0=innerWidth;const b=BAR.cache[BAR.t+BAR.tf];if(b&&$('candle'))candle(b)}});
+if(mem.get('league-key'))enter();
+</script></body></html>
+<<<<< 파일 1/1 조각 2/2 끝: docs/participant.html >>>>>
+
+<<<<< 묶음 끝, 조각 2/2 끝 >>>>>
